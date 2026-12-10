@@ -184,6 +184,32 @@ async fn a_poll_that_fails_is_a_failure_and_the_pairing_stays() {
 }
 
 #[tokio::test]
+async fn until_connected_a_poll_asks_without_waiting_then_it_waits_again() {
+    let (fake, bench) = (fake().await, Bench::new());
+    pair(&bench.agent(&fake), &fake).await;
+    // Started again, paired: the first poll does not wait, so the window says Connected at
+    // once; the next ones are long polls.
+    let long = Timing { wait_secs: 20, ..Bench::timing() };
+    let agent = Agent::open(bench.options(Some(&fake.url), long));
+    assert!(!agent.status().connected);
+    fake.set(|c| {
+        c.mode = Mode::Paired;
+        c.waits.clear();
+    });
+    assert_eq!(agent.step().await, Step::Paired { calls: 0 });
+    assert!(agent.status().connected);
+    assert_eq!(agent.step().await, Step::Paired { calls: 0 });
+    assert_eq!(fake.get(|c| c.waits.clone()), [0, 20]);
+    // A failed poll: not connected, so the next one does not wait either.
+    fake.set(|c| c.mode = Mode::Down);
+    assert!(matches!(agent.step().await, Step::Failed(_)));
+    fake.set(|c| c.mode = Mode::Paired);
+    assert_eq!(agent.step().await, Step::Paired { calls: 0 });
+    assert_eq!(agent.step().await, Step::Paired { calls: 0 });
+    assert_eq!(fake.get(|c| c.waits.clone()), [0, 20, 20, 0, 20]);
+}
+
+#[tokio::test]
 async fn the_loop_waits_for_a_pairing_runs_calls_and_backs_off_while_the_cloud_is_down() {
     let (fake, bench) = (fake().await, Bench::new());
     let agent = bench.agent(&fake);

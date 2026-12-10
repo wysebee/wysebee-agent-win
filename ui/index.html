@@ -20,102 +20,115 @@
   <main>
     <p id="error" class="banner error" role="alert" hidden></p>
 
-    <!-- The top card: signing in while unpaired, the code while waiting (a server without a
-         sign-in the app can do), the link once paired. -->
-
-    <!-- Not paired: sign in, naming this PC's agent (2026-12-09: no code to type). -->
-    <section id="unpaired" hidden>
-      <p id="note" class="banner" hidden></p>
-      <p id="refusal" class="banner error" hidden></p>
-      <div class="card hero">
-        <h2 class="card-title">Sign in to Wysebee</h2>
-        <p class="muted">Sign in, or create a free account, and this PC pairs with your Wysebee account as an agent of its own. Only that agent runs the programs you allow here and uses the folders you pick.</p>
-        <p class="server-line">Server: <span class="server-url"></span></p>
-
-        <form id="sign-in-form">
-          <label for="agent-name">Name this PC's agent</label>
-          <div class="row">
-            <input id="agent-name" type="text" maxlength="60" placeholder="PC helper" autocomplete="off" spellcheck="false" required>
-            <button id="sign-in" type="submit" class="primary">Sign in</button>
-            <button id="sign-up" type="button">Sign up</button>
-          </div>
-          <p class="muted">Your browser opens Wysebee's sign-in. Once you are signed in, this PC pairs by itself: no code to type. Signed out before? Type the same name to use that agent again.</p>
-        </form>
-
-        <!-- The browser is open on the sign-in page. -->
-        <div id="signing-in" hidden>
-          <p><strong>Waiting for sign-in…</strong></p>
-          <p class="muted">Finish signing in in your browser, then come back here.</p>
-          <div class="row"><button id="cancel-sign-in" type="button">Cancel</button></div>
-        </div>
-
-        <!-- The name is an agent's already: use it, take it over, or type another. -->
-        <div id="taken" hidden>
-          <p id="taken-ask"></p>
-          <p id="taken-keeps" class="muted">It keeps its chats, settings and tools. Or choose another name to make a new agent.</p>
-          <div class="row">
-            <button id="use-agent" type="button" class="primary"></button>
-            <button id="other-name" type="button">Choose another name</button>
-          </div>
-        </div>
-
-        <!-- A server whose sign-in the app cannot do: a code typed in Wysebee, as before. -->
-        <form id="pair-form" hidden>
-          <p class="banner">This server does not offer sign-in from the app. Pair with a code instead: you type it in Wysebee, under <strong>Devices</strong>.</p>
-          <label for="code-name">Name for the new agent</label>
-          <div class="row">
-            <input id="code-name" type="text" maxlength="60" placeholder="PC helper" autocomplete="off" spellcheck="false" required>
-            <button id="pair" type="submit" class="primary">Pair</button>
-          </div>
-        </form>
-      </div>
-    </section>
-
-    <!-- Waiting for the code to be typed in Wysebee. -->
-    <section id="waiting" hidden>
-      <div class="card hero">
-        <p>Type this code in Wysebee, under <strong>Devices</strong>:</p>
-        <div class="code-row">
-          <p id="code" class="code" aria-live="polite"></p>
-          <button id="copy-code" type="button" class="icon-btn copy" aria-label="Copy the code" title="Copy the code">
-            <!-- Inline, not a data: URL: the window's CSP (default-src 'self') loads no data: image. -->
-            <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-            <svg class="icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-          </button>
-        </div>
-        <p id="expires" class="muted center"></p>
-        <p class="muted center">The agent will be called <strong id="typed-name"></strong>.</p>
-        <p class="muted center">Server: <span class="server-url"></span></p>
-        <div class="row center"><button id="cancel" type="button">Cancel</button></div>
-      </div>
-    </section>
-
-    <!-- Paired: the agent this PC belongs to, and whether the link is up. -->
-    <section id="linked" hidden>
-      <div class="card hero status-card">
-        <div class="row spread">
-          <div class="status-who">
-            <h2 id="agent-label" class="card-title"></h2>
-            <p id="agent-handle" class="muted"></p>
-            <p id="account" class="muted" hidden></p>
-            <p id="account" class="muted" hidden></p>
-          </div>
-          <span id="connected" class="pill"></span>
-        </div>
-        <p id="connected-note" class="muted"></p>
-        <p class="server-line">Server: <span class="server-url"></span></p>
-      </div>
-    </section>
-
-    <!-- The tabs, in every state: Tools and Server always; the rest once paired. -->
+    <!-- The tabs: Account, Tools and Settings always; the rest once paired. -->
     <section id="tabbed">
       <nav class="tabs" role="tablist" aria-label="Wysebee Agent">
+        <button id="tab-account" type="button" role="tab" data-tab="account">Account</button>
         <button id="tab-tools" type="button" role="tab" data-tab="tools">Tools</button>
         <button id="tab-programs" type="button" role="tab" data-tab="programs">Programs <span id="waiting-count" class="count" hidden></span></button>
         <button id="tab-folders" type="button" role="tab" data-tab="folders">Folders</button>
         <button id="tab-settings" type="button" role="tab" data-tab="settings">Settings</button>
-        <button id="tab-server" type="button" role="tab" data-tab="server">Server</button>
       </nav>
+
+      <!-- Account: signing in while unpaired, the code while waiting (a server without a
+           sign-in the app can do), the agent and the link once paired, and signing out. -->
+      <div id="panel-account" class="panel" role="tabpanel" aria-labelledby="tab-account" hidden>
+        <!-- Not paired: sign in, naming this PC's agent (2026-12-09: no code to type). -->
+        <section id="unpaired" hidden>
+          <p id="note" class="banner" hidden></p>
+          <p id="refusal" class="banner error" hidden></p>
+          <div class="card hero">
+            <h2 class="card-title">Sign in to Wysebee</h2>
+            <p class="muted">Sign in, or create a free account, and this PC pairs with your Wysebee account as an agent of its own. Only that agent runs the programs you allow here and uses the folders you pick.</p>
+
+            <form id="sign-in-form">
+              <label for="agent-name">Name this PC's agent</label>
+              <div class="row">
+                <input id="agent-name" type="text" maxlength="60" placeholder="PC helper" autocomplete="off" spellcheck="false" required>
+                <button id="sign-in" type="submit" class="primary">Sign in</button>
+                <button id="sign-up" type="button">Sign up</button>
+              </div>
+              <p class="muted">Your browser opens Wysebee's sign-in. Once you are signed in, this PC pairs by itself: no code to type. Signed out before? Type the same name to use that agent again.</p>
+            </form>
+
+            <!-- The browser is open on the sign-in page. -->
+            <div id="signing-in" hidden>
+              <p><strong>Waiting for sign-in…</strong></p>
+              <p class="muted">Finish signing in in your browser, then come back here.</p>
+              <div class="row"><button id="cancel-sign-in" type="button">Cancel</button></div>
+            </div>
+
+            <!-- The name is an agent's already: use it, take it over, or type another. -->
+            <div id="taken" hidden>
+              <p id="taken-ask"></p>
+              <p id="taken-keeps" class="muted">It keeps its chats, settings and tools. Or choose another name to make a new agent.</p>
+              <div class="row">
+                <button id="use-agent" type="button" class="primary"></button>
+                <button id="other-name" type="button">Choose another name</button>
+              </div>
+            </div>
+
+            <!-- A server whose sign-in the app cannot do: a code typed in Wysebee, as before. -->
+            <form id="pair-form" hidden>
+              <p class="banner">This server does not offer sign-in from the app. Pair with a code instead: you type it in Wysebee, under <strong>Devices</strong>.</p>
+              <label for="code-name">Name for the new agent</label>
+              <div class="row">
+                <input id="code-name" type="text" maxlength="60" placeholder="PC helper" autocomplete="off" spellcheck="false" required>
+                <button id="pair" type="submit" class="primary">Pair</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- Waiting for the code to be typed in Wysebee. -->
+        <section id="waiting" hidden>
+          <div class="card hero">
+            <p>Type this code in Wysebee, under <strong>Devices</strong>:</p>
+            <div class="code-row">
+              <p id="code" class="code" aria-live="polite"></p>
+              <button id="copy-code" type="button" class="icon-btn copy" aria-label="Copy the code" title="Copy the code">
+                <!-- Inline, not a data: URL: the window's CSP (default-src 'self') loads no data: image. -->
+                <svg class="icon-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <svg class="icon-check" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+              </button>
+            </div>
+            <p id="expires" class="muted center"></p>
+            <p class="muted center">The agent will be called <strong id="typed-name"></strong>.</p>
+            <div class="row center"><button id="cancel" type="button">Cancel</button></div>
+          </div>
+        </section>
+
+        <!-- Paired: the agent this PC belongs to, and whether the link is up. -->
+        <section id="linked" hidden>
+          <div class="card hero status-card">
+            <div class="row spread">
+              <div class="status-who">
+                <h2 id="agent-label" class="card-title"></h2>
+                <p id="agent-handle" class="muted"></p>
+                <p id="account" class="muted" hidden></p>
+              </div>
+              <span id="connected" class="pill"></span>
+            </div>
+            <p id="connected-note" class="muted"></p>
+          </div>
+        </section>
+
+          <div id="account-signout">
+                  <div class="card">
+            <div id="unpair-row" class="row spread">
+              <span id="unpair-text" class="muted">Sign out of Wysebee on this PC. Its agent stays in Wysebee.</span>
+              <button id="unpair" type="button" class="danger">Sign out…</button>
+            </div>
+            <div id="unpair-confirm" hidden>
+              <p>Sign out on this PC? It is unpaired from its agent, which stays in Wysebee with its chats, settings and tools: sign in again with the same name to use it again. What you allowed here — the folders you picked too — is forgotten.</p>
+              <div class="row">
+                <button id="unpair-yes" type="button" class="danger-solid">Sign out</button>
+                <button id="unpair-no" type="button">Stay signed in</button>
+              </div>
+            </div>
+          </div>
+          </div>
+      </div>
 
       <!-- Tools: what an agent paired with this PC can do here, and whether each is on. -->
       <div id="panel-tools" class="panel" role="tabpanel" aria-labelledby="tab-tools" hidden>
@@ -161,7 +174,7 @@
         </form>
       </div>
 
-      <!-- Settings: what the agent may do here, the app, the pairing. -->
+      <!-- Settings: what the agent may do here, and the app. -->
       <div id="panel-settings" class="panel" role="tabpanel" aria-labelledby="tab-settings" hidden>
         <div id="settings-paired">
         <h2 class="section">What Wysebee may do on this PC</h2>
@@ -249,40 +262,6 @@
             </div>
           </div>
         </div>
-
-        <div id="settings-pairing">
-        <h2 class="section">Account</h2>
-        <div class="card">
-          <div id="unpair-row" class="row spread">
-            <span id="unpair-text" class="muted">Sign out of Wysebee on this PC. Its agent stays in Wysebee.</span>
-            <button id="unpair" type="button" class="danger">Sign out…</button>
-          </div>
-          <div id="unpair-confirm" hidden>
-            <p>Sign out on this PC? It is unpaired from its agent, which stays in Wysebee with its chats, settings and tools: sign in again with the same name to use it again. What you allowed here — the folders you picked too — is forgotten.</p>
-            <div class="row">
-              <button id="unpair-yes" type="button" class="danger-solid">Sign out</button>
-              <button id="unpair-no" type="button">Stay signed in</button>
-            </div>
-          </div>
-        </div>
-        </div>
-      </div>
-
-      <!-- Server: the Wysebee Cloud to pair with. Changed only while unpaired: a link keeps
-           the cloud it was made with. It wins over WYSEBEE_CLOUD_URL, which is only the
-           default ("Use the default"). -->
-      <div id="panel-server" class="panel" role="tabpanel" aria-labelledby="tab-server" hidden>
-        <p class="muted intro">The Wysebee Cloud this PC signs in to. To use a self-hosted or local Wysebee, enter its address here, then sign in.</p>
-        <p id="server-locked" class="banner" hidden>This PC is paired with this server. Sign out (Settings) to switch servers.</p>
-        <form id="server-form" class="card">
-          <label for="server-url">Wysebee Cloud server</label>
-          <div class="row">
-            <input id="server-url" type="text" autocomplete="off" spellcheck="false" placeholder="https://app.wysebee.com">
-            <button id="server-save" type="submit" class="primary">Save</button>
-          </div>
-          <p class="muted">An https address, or http for this computer (localhost, 127.0.0.1).</p>
-          <div class="row"><button id="server-default" type="button">Use the default</button></div>
-        </form>
       </div>
     </section>
   </main>

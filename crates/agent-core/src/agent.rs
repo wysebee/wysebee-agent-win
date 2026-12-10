@@ -4,7 +4,7 @@
 //! window and menu: [`Agent::status`], [`Agent::start_pairing`], [`Agent::cancel_pairing`],
 //! [`Agent::allow`], [`Agent::revoke`], [`Agent::allow_skill`], [`Agent::revoke_skill`],
 //! [`Agent::skill_folder`], [`Agent::add_folder`], [`Agent::update_folder`],
-//! [`Agent::remove_folder`], [`Agent::set_paused`], [`Agent::unpair`], [`Agent::set_cloud_url`];
+//! [`Agent::remove_folder`], [`Agent::set_paused`], [`Agent::unpair`];
 //! and to pair by signing in (2026-12-09), [`Agent::sign_in`], [`Agent::reconnect`] and
 //! [`Agent::cancel_sign_in`].
 //!
@@ -103,8 +103,7 @@ pub struct Options {
     /// The `PATH` programs are looked for on when one is allowed
     /// ([`programs::search_path`] of the app's own).
     pub path: Option<OsString>,
-    /// `WYSEBEE_CLOUD_URL`, when set: the default, which an address saved from the
-    /// window wins over.
+    /// `WYSEBEE_CLOUD_URL`, when set: the cloud a new pairing is made with.
     pub cloud_url: Option<String>,
     /// Where the link's secret is kept.
     pub secrets: Arc<dyn SecretStore>,
@@ -232,8 +231,6 @@ pub struct Status {
     pub storing: bool,
     pub cloud_url: String,
     pub cloud_url_source: Source,
-    /// What "Use the default" goes back to: `WYSEBEE_CLOUD_URL`, else the built-in one.
-    pub cloud_default: String,
     pub device_name: String,
     pub version: String,
     /// Who signed in to pair this PC, when it was paired by signing in.
@@ -403,8 +400,7 @@ impl Agent {
 
     /// The cloud a new pairing is made with, and where that address came from.
     pub fn cloud(&self) -> (String, Source) {
-        let saved = self.0.store.get().cloud_url;
-        cloud::choose(self.0.opts.cloud_url.as_deref(), saved.as_deref())
+        cloud::choose(self.0.opts.cloud_url.as_deref())
     }
 
     pub fn status(&self) -> Status {
@@ -426,8 +422,8 @@ impl Agent {
         let skills: Vec<SkillStatus> = state.skills().iter().map(|e| self.skill_status(&state, e, rt.download_errors.get(&e.name))).collect();
         let (cloud_url, cloud_url_source) = match &state.link {
             // A link keeps the cloud it was made with.
-            Some(l) => (l.cloud_url.clone(), cloud::choose(self.0.opts.cloud_url.as_deref(), state.cloud_url.as_deref()).1),
-            None => cloud::choose(self.0.opts.cloud_url.as_deref(), state.cloud_url.as_deref()),
+            Some(l) => (l.cloud_url.clone(), self.cloud().1),
+            None => self.cloud(),
         };
         let link = state.link.as_ref();
         let paired = link.is_some_and(|l| l.agent.is_some());
@@ -457,7 +453,6 @@ impl Agent {
             folders: state.folders.iter().enumerate().map(|(i, f)| FolderStatus { id: f.id.clone(), number: i + 1, name: f.name.clone(), path: f.path.display().to_string(), mode: f.mode, description: f.description.clone(), present: f.path.is_dir() }).collect(),
             cloud_url,
             cloud_url_source,
-            cloud_default: cloud::default_url(self.0.opts.cloud_url.as_deref()).0,
             device_name: link::device_name(&self.0.opts.device_name),
             version: self.0.opts.version.clone(),
             account: state.account.clone().filter(|_| link.is_some()),
@@ -1066,17 +1061,6 @@ impl Agent {
         self.0.kick.notify_one();
     }
 
-    /// Save the cloud's address from the window ("" for the default). Only while
-    /// unpaired: a link keeps the cloud it was made with.
-    pub fn set_cloud_url(&self, url: &str) -> Result<(), String> {
-        if self.0.store.get().link.is_some() {
-            return Err("Unpair first: the address is used when this PC is paired.".into());
-        }
-        let saved = if url.trim().is_empty() { None } else { Some(cloud::checked(url)?) };
-        self.0.store.update(|s| s.cloud_url = saved);
-        Ok(())
-    }
-
     /// What the poll says of this PC.
     fn poll_status(&self) -> Value {
         let state = self.0.store.get();
@@ -1104,8 +1088,11 @@ impl Agent {
             };
             let t = &self.0.opts.timing;
             let status = self.poll_status();
+            // Not connected yet (just started, or the last poll failed): ask without waiting,
+            // so the window says Connected at once rather than when a long poll comes back.
+            let wait = if self.0.rt.lock().unwrap().connected { t.wait_secs } else { 0 };
             let answer = tokio::select! {
-                answer = self.0.client.poll(&link.cloud_url, &link.id, &secret, &status, t.wait_secs, Duration::from_secs(t.wait_secs) + t.grace) => answer,
+                answer = self.0.client.poll(&link.cloud_url, &link.id, &secret, &status, wait, Duration::from_secs(wait) + t.grace) => answer,
                 _ = self.0.kick.notified() => continue,
             };
             // Unpaired or cancelled here while the cloud was asked: the answer is nobody's.

@@ -275,24 +275,6 @@ function drawTools(s) {
   }
 }
 
-// The Server tab: the address in use, which the field shows unless the person is typing.
-let serverTyped = false;
-function drawServer(s) {
-  for (const node of document.querySelectorAll('.server-url')) node.textContent = s.cloud_url;
-  const locked = s.state === 'paired' || s.state === 'waiting';
-  $('server-locked').hidden = !locked;
-  $('server-locked').textContent = s.state === 'waiting' ? 'A pairing is under way with this server. Cancel it to switch servers.' : 'This PC is paired with this server. Sign out (Settings) to switch servers.';
-  $('server-url').disabled = locked;
-  $('server-save').disabled = locked;
-  $('server-default').disabled = locked || s.cloud_url_source !== 'saved';
-  $('server-default').textContent = `Use the default (${s.cloud_default || 'https://app.wysebee.com'})`;
-  $('server-url').placeholder = s.cloud_default || '';
-  if (!serverTyped || locked) {
-    serverTyped = false;
-    if (document.activeElement !== $('server-url')) $('server-url').value = s.cloud_url;
-  }
-}
-
 // Show one tab, and remember it.
 function showTab(name) {
   tab = name;
@@ -308,6 +290,9 @@ function showTab(name) {
     $(`panel-${button.dataset.tab}`).hidden = !on;
   }
 }
+
+// Whether the last status drawn was paired: Account comes forward when that ends.
+let lastPaired = null;
 
 const CONNECTION = {
   connected: { text: 'Connected', kind: 'on', note: 'The agent can use this PC now.' },
@@ -338,18 +323,21 @@ function draw(s) {
     $('typed-name').textContent = s.name || '';
   }
 
-  // Tabs: Tools, Settings and Server always; Folders once paired; Programs once the agent
-  // has programs or skills here.
+  // Tabs: Account, Tools and Settings always; Folders once paired; Programs once
+  // the agent has programs or skills here.
   const any = paired && (s.programs.length > 0 || s.skills.length > 0);
   $('tab-programs').hidden = !any;
   $('tab-folders').hidden = !paired;
   $('settings-paired').hidden = !paired;
-  $('settings-pairing').hidden = !paired;
+  $('account-signout').hidden = !paired;
   $('waiting-count').textContent = String(s.waiting || 0);
   $('waiting-count').hidden = !(paired && s.waiting);
-  // At launch, what waits for the person comes first; else their last tab, if shown.
-  let want = first && paired && s.waiting > 0 ? 'programs' : tab || (any ? 'programs' : 'tools');
-  if ($(`tab-${want}`) === null || $(`tab-${want}`).hidden) want = 'tools';
+  // Not signed in (at launch, or signed out since): Account, where signing in is. At launch,
+  // what waits for the person comes first; else their last tab, if shown.
+  const wasPaired = first ? null : lastPaired;
+  lastPaired = paired;
+  let want = !paired && wasPaired !== false ? 'account' : first && s.waiting > 0 ? 'programs' : tab || 'account';
+  if ($(`tab-${want}`) === null || $(`tab-${want}`).hidden) want = 'account';
   if (want !== tab || $(`panel-${want}`).hidden) showTab(want);
 
   if (paired) {
@@ -382,7 +370,6 @@ function draw(s) {
   }
   $('autostart').checked = !!s.autostart;
   drawTools(s);
-  drawServer(s);
 
   $('version').textContent = `Wysebee Agent ${s.version}`;
 }
@@ -562,25 +549,6 @@ $('folder-add').addEventListener('click', async () => {
   }
 });
 $('folder-cancel').addEventListener('click', closeFolderForm);
-$('server-url').addEventListener('input', () => { serverTyped = true; });
-$('server-form').addEventListener('submit', async (event) => {
-  event.preventDefault();
-  showError('');
-  try {
-    await invoke('set_cloud_url', { url: $('server-url').value });
-    serverTyped = false;
-    $('server-url').blur();
-  } catch (e) {
-    // A refusal keeps what was typed, to be corrected.
-    showError(String(e));
-  }
-  await refresh();
-});
-$('server-default').addEventListener('click', async () => {
-  serverTyped = false;
-  $('server-url').blur();
-  await run('set_cloud_url', { url: '' });
-});
 $('folder-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!editing) return;

@@ -136,9 +136,6 @@ pub enum Standing {
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct State {
-    /// The cloud address saved from the window; none: the default.
-    #[serde(default)]
-    pub cloud_url: Option<String>,
     #[serde(default)]
     pub link: Option<Link>,
     /// "Let Wysebee run programs on this PC" turned off.
@@ -483,7 +480,6 @@ mod tests {
         assert_eq!(store.get(), State::default());
         assert_eq!(store.path(), folder.join(STATE_FILE));
         store.update(|s| {
-            s.cloud_url = Some("http://localhost:8000".into());
             s.paused = true;
             s.link = Some(Link { id: "abc".into(), cloud_url: "http://localhost:8000".into(), name: "PC helper".into(), code: None, expires_at: None, agent: Some(AgentName { name: "pc-helper".into(), label: "PC helper".into() }) });
             s.sync(&[say("d", exe.to_str().unwrap(), json!([{"param": "words"}]))]);
@@ -499,7 +495,7 @@ mod tests {
         again.update(|s| s.forget_link());
         let after = Store::open(&folder).get();
         assert!(after.link.is_none() && after.programs.is_empty() && after.approved.is_empty());
-        assert!(after.paused && after.cloud_url.is_some(), "the address and the switch stay");
+        assert!(after.paused, "the switch stays");
 
         // A damaged file approves nothing.
         std::fs::write(folder.join(STATE_FILE), "{not json").unwrap();

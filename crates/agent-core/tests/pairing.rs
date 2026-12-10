@@ -241,53 +241,39 @@ async fn unpairing_and_cancelling_tell_the_cloud() {
 }
 
 #[tokio::test]
-async fn the_cloud_address_is_https_or_this_computer_and_a_link_keeps_its_own() {
+async fn the_cloud_address_is_the_environments_or_the_default_and_a_link_keeps_its_own() {
     let (fake, bench) = (fake().await, Bench::new());
-    // No environment: the default, until one is saved from the window.
+    // No environment: the default.
     let agent = Agent::open(bench.options(None, Bench::timing()));
     assert_eq!(agent.cloud(), ("https://app.wysebee.com".to_string(), Source::Default));
-    for bad in ["http://example.com", "http://localhost@evil.example", "ftp://localhost", "example.com", "http://192.168.0.2:8000"] {
-        assert!(agent.set_cloud_url(bad).unwrap_err().contains("https://"), "{bad}");
-    }
-    assert_eq!(agent.cloud().1, Source::Default);
-    agent.set_cloud_url("https://staging.example.com/").unwrap();
-    assert_eq!(agent.cloud(), ("https://staging.example.com".to_string(), Source::Saved));
-    agent.set_cloud_url("").unwrap();
-    assert_eq!(agent.cloud().1, Source::Default);
+    // One that does not pass the rule is not used.
+    let insecure = Agent::open(bench.options(Some("http://evil.example"), Bench::timing()));
+    assert_eq!(insecure.cloud(), ("https://app.wysebee.com".to_string(), Source::Default));
+    drop((agent, insecure));
 
-    // Saved: this computer's fake cloud, which the pairing is then made with.
-    agent.set_cloud_url(&format!("{}/", fake.url)).unwrap();
-    assert_eq!(agent.status().cloud_url, fake.url);
+    // The environment's: this computer's fake cloud, which the pairing is made with.
+    let agent = Agent::open(bench.options(Some(&format!("{}/", fake.url)), Bench::timing()));
+    assert_eq!((agent.status().cloud_url, agent.status().cloud_url_source), (fake.url.clone(), Source::Env));
     pair(&agent, &fake).await;
     assert_eq!(agent.state().link.unwrap().cloud_url, fake.url);
-    assert_eq!(agent.set_cloud_url("https://other.example").unwrap_err(), "Unpair first: the address is used when this PC is paired.");
 
-    // The saved address wins over the environment's, and the link keeps the cloud it was
-    // made with: its secret goes nowhere else.
+    // The link keeps the cloud it was made with, whatever the environment says now: its
+    // secret goes nowhere else.
     let moved = Agent::open(bench.options(Some("https://elsewhere.example"), Bench::timing()));
-    assert_eq!(moved.cloud(), (fake.url.clone(), Source::Saved));
-    assert_eq!((moved.status().cloud_url, moved.status().cloud_url_source, moved.status().cloud_default), (fake.url.clone(), Source::Saved, "https://elsewhere.example".to_string()));
+    assert_eq!(moved.cloud(), ("https://elsewhere.example".to_string(), Source::Env));
+    assert_eq!((moved.status().cloud_url, moved.status().cloud_url_source), (fake.url.clone(), Source::Env));
     assert_eq!(moved.step().await, Step::Paired { calls: 0 });
-
-    // An environment address that does not pass the rule is not used.
-    let insecure = Agent::open(bench.options(Some("http://evil.example"), Bench::timing()));
-    assert_eq!(insecure.status().cloud_default, "https://app.wysebee.com");
 }
 
 #[tokio::test]
-async fn the_environment_is_only_the_default_a_saved_address_wins_over() {
+async fn an_address_saved_by_an_older_window_is_not_used() {
     let bench = Bench::new();
-    let agent = Agent::open(bench.options(Some("http://localhost:9/"), Bench::timing()));
-    assert_eq!(agent.cloud(), ("http://localhost:9".to_string(), Source::Env));
-    agent.set_cloud_url("http://localhost:8001").unwrap();
-    let saved = agent.status();
-    assert_eq!((saved.cloud_url.as_str(), saved.cloud_url_source, saved.cloud_default.as_str()), ("http://localhost:8001", Source::Saved, "http://localhost:9"));
-    // Kept across a restart, still over the environment's.
-    let again = Agent::open(bench.options(Some("http://localhost:9"), Bench::timing()));
-    assert_eq!(again.cloud(), ("http://localhost:8001".to_string(), Source::Saved));
-    // "Use the default": the environment's again.
-    again.set_cloud_url("").unwrap();
-    assert_eq!(again.cloud(), ("http://localhost:9".to_string(), Source::Env));
+    std::fs::create_dir_all(bench.state_dir()).unwrap();
+    std::fs::write(bench.state_dir().join("state.json"), r#"{"cloud_url": "http://localhost:8001", "paused": true}"#).unwrap();
+    let agent = Agent::open(bench.options(None, Bench::timing()));
+    assert_eq!(agent.cloud(), ("https://app.wysebee.com".to_string(), Source::Default));
+    // The rest of the file is read as before.
+    assert!(agent.state().paused);
 }
 
 #[tokio::test]

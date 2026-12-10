@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use agent_core::secrets::MemorySecrets;
 use agent_core::{Agent, Options, Step, Timing};
-use axum::extract::{Form, Path as UrlPath, State};
+use axum::extract::{Form, Path as UrlPath, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
@@ -53,6 +53,8 @@ pub struct Cloud {
     pub cancelled: Vec<String>,
     /// Every poll's `status`, and when it came.
     pub polls: Vec<(Instant, Value)>,
+    /// Every poll's `wait` (the hold below is the fake's, whatever it says).
+    pub waits: Vec<u64>,
     /// Every bearer token seen, on any route.
     pub bearers: Vec<String>,
     pub results: HashMap<String, Value>,
@@ -206,13 +208,14 @@ async fn claim(State(cloud): State<Shared>, headers: HeaderMap, Json(body): Json
     (StatusCode::CONFLICT, Json(json!({"detail": "That code is not one Wysebee knows.", "code": "code_unknown"})))
 }
 
-async fn poll(State(cloud): State<Shared>, UrlPath(id): UrlPath<String>, headers: HeaderMap, Json(body): Json<Value>) -> (StatusCode, Json<Value>) {
+async fn poll(State(cloud): State<Shared>, UrlPath(id): UrlPath<String>, Query(query): Query<HashMap<String, String>>, headers: HeaderMap, Json(body): Json<Value>) -> (StatusCode, Json<Value>) {
     let (hold, gate) = {
         let mut c = cloud.lock().unwrap();
         if !known(&mut c, &id, &headers) {
             return unpaired();
         }
         c.polls.push((Instant::now(), body["status"].clone()));
+        c.waits.push(query.get("wait").and_then(|w| w.parse().ok()).unwrap_or(u64::MAX));
         let hold = if c.mode == Mode::Paired && !c.calls.is_empty() { Duration::ZERO } else { c.hold };
         (hold, c.poll_gate.clone())
     };
@@ -306,6 +309,7 @@ pub async fn fake() -> Fake {
         calls: VecDeque::new(),
         cancelled: vec![],
         polls: vec![],
+        waits: vec![],
         bearers: vec![],
         results: HashMap::new(),
         result_status: 204,

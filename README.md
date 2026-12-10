@@ -29,7 +29,7 @@ type `wysebee-windows`.
 4. The program shows up in Wysebee Agent's window with its whole command line, **waiting**.
    Click **Allow**. Change it in Wysebee later and it waits again.
 5. The agent can now run it. The switch "Let Wysebee run programs on this PC" pauses
-   everything; **Sign out** (Settings) ends the pairing, and the agent stays in Wysebee.
+   everything; **Sign out** (Account) ends the pairing, and the agent stays in Wysebee.
 
 ### Skills
 
@@ -214,10 +214,9 @@ $env:WYSEBEE_AGENT_STATE_DIR = "$env:TEMP\wysebee-agent-dev"   # optional: apart
 cargo run -p agent-app
 ```
 
-Or, while unpaired, enter the address in the window's **Server** tab (https, or http to
-this computer); the saved address wins over the variable, which is only the default ("Use the
-default" goes back to it, else to `https://app.wysebee.com`). Then sign in as above. A cloud
-whose sign-in the app cannot do (a self-hosted one with an access token) pairs with a code
+The variable is the only way to pick another cloud (https, or http to this computer); without
+it the app uses `https://app.wysebee.com`, and the window has no setting for it. Then sign in
+as above. A cloud whose sign-in the app cannot do (a self-hosted one with an access token) pairs with a code
 instead: the window shows a name field and **Pair**, and you type the code in that Wysebee
 under **Devices**.
 
