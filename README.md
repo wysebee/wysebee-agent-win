@@ -109,18 +109,12 @@ as the agent sees them. There is nothing to approve: you chose each one here.
   have turned on **Let Wysebee see and control this PC's screen** here (confirmed, off when you
   unpair; Pause stops it). A red ring shows where it clicks. Nothing checks what it types or
   clicks: it can do what you could do at the keyboard, so turn it on only while you want it.
-- **Developer access: off unless you turn it on.** An agent given "Developer access" in Wysebee
-  may run PowerShell and cmd commands and read, write, edit and search files **anywhere on this
-  PC, as you** — like a coding assistant running here — but only while you have turned on
-  **Let Wysebee use this PC as a developer** (confirmed, off when you unpair). Commands wait up
-  to 220 seconds; longer ones (builds) run as background jobs, which Pause stops. A shell can do
-  anything you can, so the list of refused programs does not apply here.
 - **The Android Development Toolkit: off unless you turn it on.** With **Let Wysebee use
   Android phones on this PC** on, an agent given the toolkit uses the phones and emulators adb
   sees here (adb from Android Studio's SDK or on your PATH): screenshots, logcat, taps and
   typing, installing apps, `adb shell` — never root or the bootloader.
-- **Eleven operations only**: `ping`, `local_run`, `skill_run`, `folder_call`, `program_run`,
-  `screen_screenshot`, `screen_action`, `dev_shell`, `dev_job`, `dev_file` and `android_dev`.
+- **Eight operations only**: `ping`, `local_run`, `skill_run`, `folder_call`, `program_run`,
+  `screen_screenshot`, `screen_action` and `android_dev`.
   Anything else is refused.
 - **The link's secret** (32 random bytes) is made here and kept in the Windows Credential Manager
   (a generic credential, service `com.wysebee.agent.win`); the cloud keeps only its SHA-256. It is sent only to

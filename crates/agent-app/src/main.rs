@@ -219,13 +219,6 @@ async fn set_any_program(agent: State<'_, Agent>, on: bool) -> Result<(), String
     Ok(())
 }
 
-/// "Let Wysebee use this PC as a developer", on or off (the window asks first before on).
-#[tauri::command]
-async fn set_dev_access(agent: State<'_, Agent>, on: bool) -> Result<(), String> {
-    agent.set_dev_access(on);
-    Ok(())
-}
-
 /// "Let Wysebee use Android phones on this PC", on or off (the window asks first before on).
 #[tauri::command]
 async fn set_android_dev(agent: State<'_, Agent>, on: bool) -> Result<(), String> {
@@ -303,7 +296,7 @@ fn main() {
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(agent)
-        .invoke_handler(tauri::generate_handler![status, start_pairing, sign_in, reconnect, cancel_sign_in, cancel_pairing, allow, revoke, allow_skill, revoke_skill, show_skill_folder, choose_folder, add_folder, update_folder, remove_folder, set_paused, set_any_program, set_screen_control, set_dev_access, set_android_dev, unpair, set_autostart, set_theme])
+        .invoke_handler(tauri::generate_handler![status, start_pairing, sign_in, reconnect, cancel_sign_in, cancel_pairing, allow, revoke, allow_skill, revoke_skill, show_skill_folder, choose_folder, add_folder, update_folder, remove_folder, set_paused, set_any_program, set_screen_control, set_android_dev, unpair, set_autostart, set_theme])
         .setup(move |app| {
             // Shown at launch only when there is something to do in it: pairing, or a
             // program or a skill waiting to be allowed. Otherwise the app starts in the notification area.

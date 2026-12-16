@@ -167,8 +167,9 @@ async fn the_cloud_cannot_inject_a_command() {
     let state: Value = serde_json::from_str(&bench.state_text()).unwrap();
     assert_eq!(state["approved"], json!([{"name": "greet", "command": "greet", "args": [{"param": "who"}], "path": exe}]));
 
-    // Any other op is refused.
-    for op in ["shell", "browser_navigate", "local_exec", ""] {
+    // Any other op is refused: Developer access's too, which an older cloud may still send
+    // (taken away in CLOUD-80, DESKTOP-8).
+    for op in ["shell", "browser_navigate", "local_exec", "", "dev_shell", "dev_job", "dev_file"] {
         let refused = call(&agent, &fake, "c6", op, json!({"command": "rm -rf /"})).await;
         assert_eq!(refused, json!({"ok": false, "error": format!("Wysebee Agent for Windows cannot do '{op}'.")}));
         fake.set(|c| c.results.clear());

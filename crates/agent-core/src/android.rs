@@ -117,7 +117,7 @@ fn text_of(o: &Out) -> String {
 }
 
 fn said(text: String) -> Value {
-    json!({"text": crate::dev::cut(&text, MAX_OUT, false)})
+    json!({"text": crate::toolkit::cut(&text, MAX_OUT, false)})
 }
 
 /// What a phone that will not take adb's taps, swipes, typing or keys needs.
@@ -384,7 +384,7 @@ pub async fn call(tool: &str, args: &Value, home: &Path, run: Run<'_>) -> Result
             answer(shell(cmd, TIMEOUT).await?, "Opened it.")
         }
         "android_install" => {
-            let apk = crate::dev::path_of(home, &text("apk"))?;
+            let apk = crate::toolkit::path_of(home, &text("apk"))?;
             if !apk.is_file() || apk.extension().and_then(|e| e.to_str()).map(str::to_lowercase).as_deref() != Some("apk") {
                 return Err("Give the path of an .apk file on this PC.".into());
             }
@@ -398,7 +398,7 @@ pub async fn call(tool: &str, args: &Value, home: &Path, run: Run<'_>) -> Result
             answer(run(with(&["uninstall", &package]), LONG).await?, "Uninstalled.")
         }
         "android_push" => {
-            let file = crate::dev::path_of(home, &text("file"))?;
+            let file = crate::toolkit::path_of(home, &text("file"))?;
             if !file.is_file() {
                 return Err("Give the path of a file on this PC.".into());
             }

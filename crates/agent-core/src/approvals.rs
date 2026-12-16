@@ -167,10 +167,6 @@ pub struct State {
     /// `screen_action` work only while this is on. Off by default, forgotten on unpairing.
     #[serde(default)]
     pub screen_control: bool,
-    /// "Let Wysebee use this PC as a developer": `dev_shell`, `dev_job` and
-    /// `dev_file` — a shell and files anywhere. Off by default, forgotten on unpairing.
-    #[serde(default)]
-    pub dev_access: bool,
     /// "Let Wysebee use Android phones on this PC": `android_dev`, the Android
     /// Development Toolkit through adb. Off by default, forgotten on unpairing.
     #[serde(default)]
@@ -324,7 +320,6 @@ impl State {
         self.folders.clear();
         self.any_program = false;
         self.screen_control = false;
-        self.dev_access = false;
         self.android_dev = false;
         self.account = None;
     }

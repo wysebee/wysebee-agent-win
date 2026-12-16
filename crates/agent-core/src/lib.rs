@@ -24,7 +24,6 @@ pub mod agent;
 pub mod android;
 pub mod approvals;
 pub mod cloud;
-pub mod dev;
 pub mod folders;
 pub mod guard;
 pub mod link;
@@ -33,6 +32,7 @@ pub mod screen;
 pub mod secrets;
 pub mod signin;
 pub mod skills;
+pub mod toolkit;
 
 #[cfg(test)]
 pub(crate) mod links;
