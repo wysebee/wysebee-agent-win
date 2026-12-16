@@ -36,7 +36,7 @@ async fn pairing_shows_a_code_and_ends_paired_as_a_new_agent() {
     let pending = agent.status();
     assert!(pending.connected && pending.expires_in.unwrap() <= 432, "the cloud's count of the time left is taken");
     assert_eq!(fake.get(|c| c.bearers.last().cloned()).as_deref(), Some(secret.as_str()), "the secret is the poll's bearer token");
-    assert_eq!(fake.last_status(), json!({"paused": false, "extension_version": "0.1.0", "browser": "Test Surface Laptop Studio 2 wit", "approved": [], "approved_skills": [], "folders": [], "any_program": false, "screen_control": false, "dev_access": false, "android_dev": false}));
+    assert_eq!(fake.last_status(), json!({"paused": false, "extension_version": "0.1.0", "browser": "Test Surface Laptop Studio 2 wit", "approved": [], "approved_skills": [], "folders": [], "any_program": false, "screen_control": false, "android_dev": false}));
 
     // The code is typed in Wysebee.
     fake.set(|c| {

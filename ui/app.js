@@ -253,7 +253,6 @@ function toolRows(s) {
     { name: 'Folders', ops: 'folder_find · folder_list · folder_read · folder_write', text: 'Find, list, read and (if you let it) write files in the folders you pick in the Folders tab — nothing else on this PC.', state: !paired ? { text: 'After signing in', kind: '' } : s.folders.length ? { text: `${s.folders.length} folder${s.folders.length === 1 ? '' : 's'}`, kind: 'ok' } : { text: 'None picked', kind: '' } },
     { name: 'Run any program', ops: 'program_run', text: 'Any program the agent names, with your rights — never through a shell; dangerous ones are refused.', state: switched(s.any_program) },
     { name: 'See and control the screen', ops: 'screen_screenshot · screen_action', text: 'Screenshots, the mouse and the keyboard.', state: switched(s.screen_control) },
-    { name: 'Work as a developer', ops: 'dev_shell · dev_job · dev_file', text: 'PowerShell and cmd commands and files anywhere on this PC, as you; background jobs.', state: switched(s.dev_access) },
     { name: 'Use Android phones', ops: 'android_dev', text: 'The phones and emulators adb sees: screenshots, logcat, taps, typing, installing apps.', state: switched(s.android_dev) },
   ];
 }
@@ -353,7 +352,7 @@ function draw(s) {
     $('run-switch').checked = !s.paused;
     $('paused-note').hidden = !s.paused;
     // While its confirmation shows, a switch stays off until Turn on; one that is on is marked.
-    for (const [key, on] of [['any', s.any_program], ['screen', s.screen_control], ['dev', s.dev_access], ['android', s.android_dev]]) {
+    for (const [key, on] of [['any', s.any_program], ['screen', s.screen_control], ['android', s.android_dev]]) {
       if ($(`${key}-confirm`).hidden) $(`${key}-switch`).checked = !!on;
       $(`row-${key}`).classList.toggle('on', !!on);
     }
@@ -522,7 +521,6 @@ function confirmedSwitch(key, command) {
 }
 confirmedSwitch('any', 'set_any_program');
 confirmedSwitch('screen', 'set_screen_control');
-confirmedSwitch('dev', 'set_dev_access');
 confirmedSwitch('android', 'set_android_dev');
 
 $('unpair').addEventListener('click', () => {
